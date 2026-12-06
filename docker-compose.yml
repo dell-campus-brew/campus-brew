@@ -1,0 +1,9 @@
+# Local run:  docker compose up --build   ->  http://localhost:8080
+services:
+  web:
+    build: .
+    image: campus-brew:local
+    container_name: campus-brew
+    ports:
+      - "8080:80"
+    restart: unless-stopped

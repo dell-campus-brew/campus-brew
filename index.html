@@ -1,0 +1,1181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Brew — Order ahead, skip the queue</title>
+<meta name="description" content="Order from the campus café online and pick up when it's ready. No queue, no waiting.">
+<style>
+  :root{
+    --cream:#FDF7F0;
+    --cream-deep:#F6EADD;
+    --ink:#2B2622;
+    --ink-soft:#5E544B;
+    --terracotta:#C4552F;
+    --terracotta-dark:#A8431F;
+    --sage:#6E8B6B;
+    --sage-soft:#E7EFE4;
+    --line:#E7DBCE;
+    --white:#fff;
+    --radius:18px;
+    --shadow:0 10px 30px rgba(80,55,35,.08);
+    --font-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --font-head:ui-serif,Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--cream);color:var(--ink);
+    font-family:var(--font-body);line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:var(--font-head);font-weight:600;line-height:1.15;margin:0;letter-spacing:-.01em}
+  a{color:inherit;text-decoration:none}
+  p{margin:0}
+  img{max-width:100%;display:block}
+  button{font-family:inherit;cursor:pointer;border:0}
+  .wrap{width:min(1120px,calc(100% - 40px));margin:0 auto}
+
+  /* ---------- Nav ---------- */
+  header.nav{
+    position:sticky;top:0;z-index:40;
+    background:rgba(253,247,240,.9);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{display:flex;align-items:center;gap:24px;height:70px}
+  .brand{display:flex;align-items:center;gap:10px;font-family:var(--font-head);font-size:1.15rem;font-weight:600}
+  .brand-mark{
+    width:34px;height:34px;border-radius:11px;background:var(--terracotta);color:#fff;
+    display:grid;place-items:center;font-size:1rem;
+  }
+  .nav-links{display:flex;gap:26px;margin-left:auto;font-size:.94rem;color:var(--ink-soft)}
+  .nav-links a:hover{color:var(--terracotta)}
+  .cart-btn{
+    margin-left:6px;background:var(--ink);color:#fff;border-radius:999px;
+    padding:11px 18px;font-size:.92rem;font-weight:600;display:flex;align-items:center;gap:9px;
+    transition:transform .15s ease, background .15s ease;
+  }
+  .cart-btn:hover{background:var(--terracotta);transform:translateY(-1px)}
+  .cart-count{
+    background:var(--terracotta);color:#fff;border-radius:999px;min-width:21px;height:21px;
+    display:grid;place-items:center;font-size:.76rem;padding:0 5px;
+  }
+  .cart-btn:hover .cart-count{background:#fff;color:var(--terracotta-dark)}
+
+  /* ---------- Hero ---------- */
+  .hero{padding:70px 0 60px;position:relative;overflow:hidden}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;background:var(--sage-soft);color:#3F5738;
+    border-radius:999px;padding:6px 14px;font-size:.8rem;font-weight:600;letter-spacing:.02em;
+  }
+  .hero h1{font-size:clamp(2.3rem,4.4vw,3.5rem);margin:20px 0 18px}
+  .hero h1 em{font-style:normal;color:var(--terracotta)}
+  .hero p.lead{font-size:1.08rem;color:var(--ink-soft);max-width:46ch}
+  .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:14px 24px;border-radius:999px;font-weight:600;font-size:.96rem;
+    transition:transform .15s ease,background .15s ease,box-shadow .15s ease;
+  }
+  .btn-primary{background:var(--terracotta);color:#fff;box-shadow:0 8px 20px rgba(196,85,47,.24)}
+  .btn-primary:hover{background:var(--terracotta-dark);transform:translateY(-1px)}
+  .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:var(--terracotta);color:var(--terracotta)}
+  .hero-note{display:flex;flex-wrap:wrap;gap:18px;margin-top:30px;font-size:.86rem;color:var(--ink-soft)}
+  .hero-note span{display:flex;align-items:center;gap:7px}
+
+  .hero-art{
+    background:linear-gradient(160deg,#F3E2D2 0%,#EFD9C4 55%,#E7D3E4 100%);
+    border-radius:28px;padding:26px;box-shadow:var(--shadow);position:relative;min-height:340px;
+    display:flex;flex-direction:column;justify-content:space-between;
+  }
+  .hero-art .cup{font-size:4.6rem;line-height:1}
+  .card-mini{
+    background:rgba(255,255,255,.86);border-radius:16px;padding:16px 18px;
+    box-shadow:0 6px 18px rgba(80,55,35,.1);
+  }
+  .card-mini strong{display:block;font-size:.92rem}
+  .card-mini small{color:var(--ink-soft);font-size:.8rem}
+  .ready-pill{
+    display:inline-flex;align-items:center;gap:7px;background:var(--sage);color:#fff;
+    border-radius:999px;padding:5px 12px;font-size:.76rem;font-weight:600;margin-bottom:8px;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:#CDEBC0;box-shadow:0 0 0 3px rgba(205,235,192,.35)}
+  .float-tag{
+    position:absolute;top:26px;right:26px;background:#fff;border-radius:999px;
+    padding:8px 14px;font-size:.8rem;font-weight:600;box-shadow:0 6px 18px rgba(80,55,35,.12);
+  }
+
+  /* ---------- Steps ---------- */
+  .steps{background:var(--white);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:46px 0}
+  .steps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+  .step{display:flex;gap:14px;align-items:flex-start}
+  .step-num{
+    flex:0 0 34px;height:34px;border-radius:50%;background:var(--cream-deep);color:var(--terracotta-dark);
+    display:grid;place-items:center;font-weight:700;font-size:.9rem;
+  }
+  .step h3{font-size:1.02rem;margin-bottom:2px}
+  .step p{font-size:.9rem;color:var(--ink-soft)}
+
+  /* ---------- Menu ---------- */
+  .menu{padding:64px 0 20px}
+  .section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:26px}
+  .section-head h2{font-size:clamp(1.8rem,3vw,2.4rem)}
+  .section-head p{color:var(--ink-soft);max-width:48ch;margin-top:8px;font-size:.98rem}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
+  .tab{
+    background:#fff;border:1px solid var(--line);color:var(--ink-soft);
+    padding:9px 17px;border-radius:999px;font-size:.88rem;font-weight:600;
+  }
+  .tab:hover{border-color:var(--terracotta)}
+  .tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+
+  .menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .item{
+    background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px;
+    display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 0 rgba(0,0,0,0);
+    transition:box-shadow .2s ease,transform .2s ease,border-color .2s ease;
+  }
+  .item:hover{box-shadow:var(--shadow);transform:translateY(-2px);border-color:#E0CFBD}
+  .item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .item-emoji{font-size:1.7rem;line-height:1}
+  .tag{
+    font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+    background:var(--sage-soft);color:#3F5738;border-radius:999px;padding:4px 9px;white-space:nowrap;
+  }
+  .item h3{font-size:1.05rem;font-family:var(--font-body);font-weight:700}
+  .item p{font-size:.87rem;color:var(--ink-soft);flex:1}
+  .item-foot{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+  .price{font-weight:700;font-size:1rem}
+  .add{
+    background:var(--cream-deep);color:var(--terracotta-dark);border-radius:999px;
+    padding:8px 15px;font-size:.84rem;font-weight:700;transition:background .15s ease,color .15s ease;
+  }
+  .add:hover{background:var(--terracotta);color:#fff}
+
+  /* ---------- Hours / info ---------- */
+  .info{padding:64px 0 72px}
+  .info-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:24px}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:30px}
+  .panel h2{font-size:1.6rem;margin-bottom:14px}
+  .hours-list{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:.94rem}
+  .hours-list:last-child{border-bottom:0}
+  .hours-list span:first-child{color:var(--ink-soft)}
+  .info .panel p.soft{color:var(--ink-soft);font-size:.95rem;margin-top:6px}
+  .map-box{
+    margin-top:18px;border-radius:16px;height:150px;
+    background:
+      radial-gradient(circle at 30% 30%, #FBE9DC 0 18%, transparent 19%),
+      radial-gradient(circle at 70% 60%, #E7EFE4 0 22%, transparent 23%),
+      repeating-linear-gradient(0deg,#F6EADD 0 1px,#FBF4EC 1px 26px),
+      #FBF4EC;
+    border:1px dashed var(--line);display:grid;place-items:center;font-size:.85rem;color:var(--ink-soft);
+  }
+
+  /* ---------- Footer ---------- */
+  footer{background:var(--ink);color:#F0E6DC;padding:44px 0}
+  .foot-grid{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:flex-start}
+  footer .brand-mark{background:var(--terracotta)}
+  footer .muted{color:#B9AA9C;font-size:.88rem;margin-top:10px;max-width:34ch}
+  footer .foot-links{display:flex;gap:22px;font-size:.9rem;color:#D8CABC}
+  footer .foot-links a:hover{color:#fff}
+  .foot-note{border-top:1px solid #443A32;margin-top:32px;padding-top:18px;font-size:.8rem;color:#9C8D80}
+
+  /* ---------- Cart drawer ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(43,38,34,.4);opacity:0;pointer-events:none;
+    transition:opacity .25s ease;z-index:50;
+  }
+  .overlay.show{opacity:1;pointer-events:auto}
+  .drawer{
+    position:fixed;top:0;right:0;height:100%;width:min(420px,100%);background:var(--cream);
+    z-index:60;transform:translateX(102%);transition:transform .3s cubic-bezier(.32,.72,0,1);
+    display:flex;flex-direction:column;box-shadow:-20px 0 40px rgba(43,38,34,.15);
+  }
+  .drawer.open{transform:none}
+  .drawer-head{display:flex;align-items:center;justify-content:space-between;padding:22px 24px;border-bottom:1px solid var(--line)}
+  .drawer-head h2{font-size:1.25rem}
+  .icon-btn{
+    width:36px;height:36px;border-radius:50%;background:#fff;border:1px solid var(--line);
+    display:grid;place-items:center;font-size:1rem;color:var(--ink-soft);
+  }
+  .icon-btn:hover{color:var(--terracotta);border-color:var(--terracotta)}
+  .drawer-body{flex:1;overflow-y:auto;padding:20px 24px}
+  .empty{text-align:center;color:var(--ink-soft);padding:50px 10px;font-size:.94rem}
+  .empty .big{font-size:2.4rem;display:block;margin-bottom:12px}
+  .line-item{display:flex;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
+  .line-item .em{font-size:1.4rem}
+  .line-item .meta{flex:1}
+  .line-item h4{margin:0;font-size:.95rem;font-family:var(--font-body)}
+  .line-item small{color:var(--ink-soft);font-size:.82rem}
+  .qty{display:inline-flex;align-items:center;gap:10px;margin-top:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 6px}
+  .qty button{width:24px;height:24px;border-radius:50%;background:var(--cream-deep);color:var(--ink);font-weight:700;font-size:.9rem;display:grid;place-items:center}
+  .qty button:hover{background:var(--terracotta);color:#fff}
+  .qty span{font-size:.85rem;font-weight:600;min-width:14px;text-align:center}
+  .line-price{font-weight:700;font-size:.92rem;white-space:nowrap}
+
+  .drawer-foot{border-top:1px solid var(--line);padding:20px 24px;background:#fff}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:.8rem;font-weight:700;letter-spacing:.02em;margin-bottom:6px;color:var(--ink-soft)}
+  .field input,.field select{
+    width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);
+    background:#FDFAF6;font-size:.94rem;font-family:inherit;color:var(--ink);outline:none;
+  }
+  .field input:focus,.field select:focus{border-color:var(--terracotta);box-shadow:0 0 0 3px rgba(196,85,47,.12)}
+  .total-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+  .total-row span{color:var(--ink-soft);font-size:.9rem}
+  .total-row strong{font-size:1.3rem;font-family:var(--font-head)}
+  .checkout{width:100%;padding:15px;border-radius:14px;background:var(--terracotta);color:#fff;font-weight:700;font-size:.98rem}
+  .checkout:hover{background:var(--terracotta-dark)}
+  .checkout:disabled{background:#D9CBBF;cursor:not-allowed}
+  .fineprint{font-size:.76rem;color:var(--ink-soft);text-align:center;margin-top:10px}
+
+  /* ---------- Confirmation ---------- */
+  .confirm{
+    position:fixed;inset:0;z-index:70;display:none;place-items:center;padding:20px;
+    background:rgba(43,38,34,.45);backdrop-filter:blur(3px);
+  }
+  .confirm.show{display:grid}
+  .confirm-card{
+    background:var(--cream);border-radius:24px;max-width:440px;width:100%;padding:32px;
+    text-align:center;box-shadow:0 24px 60px rgba(43,38,34,.25);max-height:90vh;overflow-y:auto;
+  }
+  .tick{
+    width:64px;height:64px;border-radius:50%;background:var(--sage);color:#fff;
+    display:grid;place-items:center;font-size:1.9rem;margin:0 auto 18px;
+  }
+  .confirm-card h2{font-size:1.6rem;margin-bottom:6px}
+  .confirm-card p.sub{color:var(--ink-soft);font-size:.94rem}
+  .order-code{
+    display:inline-block;margin:18px 0 4px;background:#fff;border:1px dashed var(--terracotta);
+    border-radius:14px;padding:12px 22px;font-family:var(--font-head);font-size:1.5rem;
+    letter-spacing:.06em;color:var(--terracotta-dark);font-weight:600;
+  }
+  .pickup{
+    background:var(--sage-soft);border-radius:16px;padding:16px;margin:18px 0;
+    font-size:.92rem;color:#3F5738;
+  }
+  .pickup strong{display:block;font-size:1.15rem;color:#2F4529;margin-top:2px;font-family:var(--font-head)}
+  .receipt{text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;font-size:.88rem}
+  .receipt-row{display:flex;justify-content:space-between;gap:12px;padding:4px 0;color:var(--ink-soft)}
+  .receipt-row.total{border-top:1px solid var(--line);margin-top:8px;padding-top:10px;color:var(--ink);font-weight:700}
+  .confirm .btn{margin-top:20px;width:100%}
+
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);
+    background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-size:.88rem;
+    z-index:80;opacity:0;transition:transform .25s ease,opacity .25s ease;pointer-events:none;
+  }
+  .toast.show{transform:translate(-50%,0);opacity:1}
+
+  /* ---------- Pickup slots, tracking & stock ---------- */
+  .track-btn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 15px;font-size:.84rem;font-weight:600;color:var(--ink)}
+  .track-btn[hidden]{display:none}
+  .track-btn .dot{width:8px;height:8px;border-radius:50%;background:var(--terracotta);flex:none}
+  .slot-hint{font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink-soft);font-size:.74rem}
+  .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:180px;overflow-y:auto;padding-right:2px}
+  .slot{background:#FDFAF6;border:1px solid var(--line);border-radius:12px;padding:9px 6px;text-align:center;transition:.15s}
+  .slot b{display:block;font-size:.85rem;font-weight:700}
+  .slot small{font-size:.69rem;color:var(--ink-soft)}
+  .slot:hover:not(:disabled){border-color:var(--terracotta)}
+  .slot.sel{background:var(--ink);border-color:var(--ink);color:#fff}
+  .slot.sel small{color:#D8CFC6}
+  .slot:disabled{opacity:.45;cursor:not-allowed}
+  .slot-note{font-size:.82rem;color:var(--ink-soft)}
+  .steps-track{list-style:none;margin:18px 0;padding:0;text-align:left}
+  .steps-track li{display:flex;gap:11px;align-items:center;padding:7px 0;font-size:.9rem;color:var(--ink-soft)}
+  .steps-track li .bullet{width:23px;height:23px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:.7rem;font-weight:800;flex:none}
+  .steps-track li.done{color:var(--ink)}
+  .steps-track li.done .bullet{background:var(--sage);border-color:var(--sage);color:#fff}
+  .steps-track li.now{color:var(--ink);font-weight:700}
+  .steps-track li.now .bullet{border-color:var(--terracotta);color:var(--terracotta);box-shadow:0 0 0 4px rgba(196,85,47,.12)}
+  .tag-sold{background:#FBE3D8;color:#93330F}
+  .item.sold{opacity:.62}
+  .item.sold .price{text-decoration:line-through}
+  .add:disabled{opacity:.6;cursor:not-allowed}
+  .stock{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .stock-row{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px}
+  .stock-row .em{font-size:1.1rem}
+  .stock-row .nm{flex:1;font-size:.89rem;font-weight:600}
+  .stock-row .nm small{display:block;font-weight:500;color:var(--ink-soft);font-size:.75rem}
+  .stock-btn{border-radius:999px;padding:7px 13px;font-size:.75rem;font-weight:700;border:1px solid transparent;white-space:nowrap}
+  .stock-btn.on{background:var(--sage-soft);color:#3F5738}
+  .stock-btn.off{background:#FBE3D8;color:#93330F}
+  @media (max-width:900px){ .stock{grid-template-columns:1fr} }
+  @media (max-width:640px){ .track-btn .txt{display:none} }
+
+  /* ---------- Staff / admin dashboard ---------- */
+  .admin{position:fixed;inset:0;z-index:90;background:var(--cream);overflow-y:auto}
+  .admin[hidden]{display:none}
+  .admin-bar{position:sticky;top:0;background:var(--ink);color:#fff;z-index:2}
+  .admin-bar-inner{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px}
+  .admin-brand{font-family:var(--font-head);font-size:1.05rem;display:flex;align-items:center;gap:9px}
+  .admin-actions{display:flex;align-items:center;gap:12px;font-size:.85rem}
+  .live-dot{width:8px;height:8px;border-radius:50%;background:#8FD47A;display:inline-block;box-shadow:0 0 0 3px rgba(143,212,122,.25);animation:pulse 2s infinite}
+  @keyframes pulse{50%{opacity:.4}}
+  .admin .btn-ghost{background:transparent;color:#fff;border-color:#5B4F45;padding:9px 16px;font-size:.85rem}
+  .admin .btn-ghost:hover{background:#3A322C;color:#fff}
+  .admin-body{padding:28px 0 60px}
+  .admin-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+  .stat span{font-size:.74rem;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-soft);font-weight:700}
+  .stat strong{display:block;font-family:var(--font-head);font-size:1.8rem;margin-top:4px}
+  .admin-toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+  .admin-toolbar h2{font-size:1.45rem;margin-right:auto}
+  .orders{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .order-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+  .order-card.st-new{border-left:4px solid var(--terracotta)}
+  .order-card.st-preparing{border-left:4px solid #D9A03C}
+  .order-card.st-ready{border-left:4px solid var(--sage)}
+  .order-card.st-collected{opacity:.6;border-left:4px solid #CFC3B7}
+  .order-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .order-code-lg{font-family:var(--font-head);font-size:1.15rem;font-weight:600}
+  .order-who{font-size:.84rem;color:var(--ink-soft)}
+  .status-pill{font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px 11px;white-space:nowrap}
+  .status-pill.new{background:#FBE3D8;color:#93330F}
+  .status-pill.preparing{background:#FBEED2;color:#8A5A0B}
+  .status-pill.ready{background:var(--sage-soft);color:#3F5738}
+  .status-pill.collected{background:#EDE7E1;color:#7A6C5F}
+  .order-items{list-style:none;padding:12px 0;margin:12px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);font-size:.88rem}
+  .order-items li{display:flex;justify-content:space-between;gap:10px;padding:2px 0;color:var(--ink-soft)}
+  .order-items li b{color:var(--ink);font-weight:600}
+  .order-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .order-foot .when{font-size:.8rem;color:var(--ink-soft)}
+  .order-foot .when b{color:var(--ink);font-size:.86rem}
+  .advance{background:var(--ink);color:#fff;border-radius:999px;padding:9px 16px;font-size:.83rem;font-weight:700}
+  .advance:hover{background:var(--terracotta)}
+  .admin-empty{text-align:center;color:var(--ink-soft);padding:60px 0;grid-column:1/-1;font-size:.94rem}
+  .gate{max-width:390px;margin:8vh auto 0;background:#fff;border:1px solid var(--line);border-radius:22px;padding:32px;text-align:center;box-shadow:var(--shadow)}
+  .gate h2{font-size:1.5rem;margin-bottom:6px}
+  .gate p{color:var(--ink-soft);font-size:.9rem;margin-bottom:20px}
+  .gate input{width:100%;text-align:center;letter-spacing:.4em;font-size:1.2rem;padding:14px;border-radius:14px;border:1px solid var(--line);background:#FDFAF6;margin-bottom:10px;outline:none}
+  .gate input:focus{border-color:var(--terracotta);box-shadow:0 0 0 3px rgba(196,85,47,.12)}
+  .gate .err{color:var(--terracotta-dark);font-size:.82rem;min-height:18px;margin-bottom:8px}
+  @media (max-width:900px){
+    .admin-stats{grid-template-columns:repeat(2,1fr)}
+    .orders{grid-template-columns:1fr}
+    .hero-grid{grid-template-columns:1fr;gap:36px}
+    .hero-art{min-height:260px;order:-1}
+    .menu-grid{grid-template-columns:repeat(2,1fr)}
+    .steps-grid{grid-template-columns:1fr;gap:18px}
+    .info-grid{grid-template-columns:1fr}
+    .nav-links{display:none}
+  }
+  @media (max-width:600px){
+    .menu-grid{grid-template-columns:1fr}
+    .hero{padding:40px 0 40px}
+    .cart-btn span.label{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">☕</span>
+      Campus Brew
+    </a>
+    <nav class="nav-links">
+      <a href="#menu">Menu</a>
+      <a href="#how">How it works</a>
+      <a href="#visit">Visit us</a>
+    </nav>
+    <button class="track-btn" id="trackBtn" hidden aria-label="Track your order">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="txt" id="trackBtnText">Track order</span>
+    </button>
+    <button class="cart-btn" id="openCart" aria-label="Open your order">
+      <span aria-hidden="true">🛍️</span>
+      <span class="label">Your order</span>
+      <span class="cart-count" id="cartCount">0</span>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">🎓 Open to students &amp; staff</span>
+        <h1>Sip, snack, and <em>skip the queue</em>.</h1>
+        <p class="lead">
+          Order from the campus café right here, between lectures. We'll have it ready
+          at the counter when you walk in — no line, no waiting, no cold coffee.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#menu">Order now →</a>
+          <a class="btn btn-ghost" href="#how">How pickup works</a>
+        </div>
+        <div class="hero-note">
+          <span>⏱️ Ready in ~10 min</span>
+          <span>📍 SOCA Building, second floor</span>
+          <span>💳 Pay at pickup</span>
+        </div>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <div class="float-tag">🟢 Kitchen open</div>
+        <div class="cup">☕</div>
+        <div class="card-mini">
+          <span class="ready-pill"><span class="dot"></span> Order #CB-1042 is ready</span>
+          <strong>Cappuccino + Cheese Toastie</strong>
+          <small>Pickup at the café counter · 2 min ago</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEPS -->
+  <section class="steps" id="how">
+    <div class="wrap steps-grid">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>
+          <h3>Pick your order</h3>
+          <p>Browse the menu and add what you want to your order.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>
+          <h3>Choose a pickup time</h3>
+          <p>Now, or after your next lecture — you decide when it's ready.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>
+          <h3>Walk in and collect</h3>
+          <p>Show your order code at the counter. Pay there, grab and go.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MENU -->
+  <section class="menu" id="menu">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2>Today's menu</h2>
+          <p>Freshly made on campus. Prices include everything — what you see is what you pay.</p>
+        </div>
+      </div>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Menu categories"></div>
+      <div class="menu-grid" id="menuGrid"></div>
+    </div>
+  </section>
+
+  <!-- VISIT -->
+  <section class="info" id="visit">
+    <div class="wrap info-grid">
+      <div class="panel">
+        <h2>Find us</h2>
+        <p class="soft">On the second floor of the SOCA building. Come up the stairs or take the lift, and you'll find us at the café counter.</p>
+        <div class="map-box">📍 SOCA Building · Second Floor</div>
+        <p class="soft" style="margin-top:16px">
+          Pickup point: <strong>the café counter, second floor</strong><br>
+          Questions? <a href="mailto:campus.brew@uol.pk" style="color:var(--terracotta);font-weight:600">campus.brew@uol.pk</a>
+        </p>
+      </div>
+
+      <div class="panel">
+        <h2>Opening hours</h2>
+        <div class="hours-list"><span>Every day</span><span>9:00 am – 5:00 pm</span></div>
+        <p class="soft" style="margin-top:16px">
+          Order ahead any time — we'll have it waiting at the counter while we're open.
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="brand" style="color:#fff">
+          <span class="brand-mark" aria-hidden="true">☕</span>
+          Campus Brew
+        </div>
+        <p class="muted">Coffee, chai and snacks at SOCA, second floor. Order ahead and pick up when it suits you.</p>
+      </div>
+      <div class="foot-links">
+        <a href="#menu">Menu</a>
+        <a href="#how">How it works</a>
+        <a href="#visit">Visit us</a>
+        <a href="mailto:campus.brew@uol.pk">Contact</a>
+        <a href="#admin" id="staffLink" style="color:#fff;font-weight:600">Staff dashboard →</a>
+      </div>
+    </div>
+    <div class="foot-note">© <span id="year"></span> Campus Brew · Made for students, by people who also hate queues.</div>
+  </div>
+</footer>
+
+<!-- STAFF / ADMIN VIEW -->
+<section class="admin" id="adminView" hidden>
+  <div class="admin-bar">
+    <div class="wrap admin-bar-inner">
+      <div class="admin-brand"><span aria-hidden="true">☕</span> Campus Brew · Staff</div>
+      <div class="admin-actions">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Live orders</span>
+        <button class="btn btn-ghost" id="adminExit">Exit to site</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap admin-body">
+    <div class="gate" id="adminGate">
+      <h2>Staff access</h2>
+      <p>Enter the café PIN to see incoming orders.</p>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••" aria-label="Staff PIN">
+      <div class="err" id="pinErr"></div>
+      <button class="btn btn-primary" id="pinBtn" style="width:100%">Open dashboard</button>
+    </div>
+
+    <div id="adminPanel" hidden>
+      <div class="admin-stats" id="adminStats"></div>
+      <div class="admin-toolbar">
+        <h2>Orders</h2>
+        <div class="tabs" id="adminFilters"></div>
+        <button class="icon-btn" id="clearCollected" title="Clear collected orders" aria-label="Clear collected orders">🧹</button>
+      </div>
+      <div class="orders" id="ordersList"></div>
+
+      <div class="admin-toolbar" style="margin-top:40px">
+        <h2>Menu availability</h2>
+        <p class="order-who" style="margin-left:auto">Switch an item off when it runs out — students see it as sold out.</p>
+      </div>
+      <div class="stock" id="stockList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- CART DRAWER -->
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" aria-label="Your order" aria-hidden="true">
+  <div class="drawer-head">
+    <h2>Your order</h2>
+    <button class="icon-btn" id="closeCart" aria-label="Close order">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot">
+    <div class="field">
+      <label for="nameInput">Name for the order</label>
+      <input id="nameInput" type="text" placeholder="e.g. Priya S." autocomplete="name">
+    </div>
+    <div class="field">
+      <label>Pickup slot <span class="slot-hint">— each slot takes 6 orders</span></label>
+      <div class="slots" id="slotList" role="radiogroup" aria-label="Pickup slot"></div>
+    </div>
+    <div class="total-row">
+      <span>Total</span>
+      <strong id="cartTotal">$0.00</strong>
+    </div>
+    <button class="checkout" id="placeOrder" disabled>Place order</button>
+    <p class="fineprint">Pay at the counter when you collect.</p>
+  </div>
+</aside>
+
+<!-- CONFIRMATION -->
+<div class="confirm" id="confirm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="confirm-card">
+    <div class="tick" aria-hidden="true">✓</div>
+    <h2 id="confirmTitle">Order placed!</h2>
+    <p class="sub" id="confirmSub">We'll have it waiting for you.</p>
+    <div class="order-code" id="orderCode">CB-0000</div>
+    <div class="pickup">
+      Ready for pickup
+      <strong id="pickupTime">—</strong>
+      <span id="pickupPlace">Café counter · SOCA, second floor</span>
+    </div>
+    <div class="receipt" id="receipt"></div>
+    <button class="btn btn-primary" id="doneBtn">Got it</button>
+  </div>
+</div>
+
+<!-- ORDER TRACKER -->
+<div class="confirm" id="tracker" role="dialog" aria-modal="true" aria-labelledby="trackTitle">
+  <div class="confirm-card">
+    <h2 id="trackTitle">Your order</h2>
+    <p class="sub" id="trackSub">—</p>
+    <div class="order-code" id="trackCode">CB-0000</div>
+    <ol class="steps-track" id="trackSteps"></ol>
+    <div class="receipt" id="trackReceipt"></div>
+    <button class="btn btn-primary" id="trackClose">Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">Added to your order</div>
+
+<script>
+  /* ---------------- Menu data ----------------
+     Edit names, descriptions and prices here. */
+  const CURRENCY = "Rs ";
+  const MENU = [
+    { id:"filter",  cat:"Coffee & tea", emoji:"☕", name:"Filter Coffee",        desc:"Strong, milky, classic. The 8am lecture survival kit.", price:250, tag:"Popular" },
+    { id:"cappu",   cat:"Coffee & tea", emoji:"🥛", name:"Cappuccino",           desc:"Double shot with soft steamed milk and a cocoa dust.", price:320 },
+    { id:"cortado", cat:"Coffee & tea", emoji:"☕", name:"Cortado",              desc:"Equal parts espresso and warm milk. Small but mighty.", price:300 },
+    { id:"chai",    cat:"Coffee & tea", emoji:"🫖", name:"Masala Chai Latte",    desc:"Spiced chai, gently sweetened, steamed to order.", price:340 },
+    { id:"matcha",  cat:"Coffee & tea", emoji:"🍵", name:"Matcha Latte",         desc:"Stone-ground matcha whisked with your choice of milk.", price:380, tag:"Veg" },
+
+    { id:"icedlat", cat:"Cold drinks",  emoji:"🧊", name:"Iced Latte",           desc:"Espresso over milk and ice. Cold, smooth, reliable.", price:360 },
+    { id:"coldbrew",cat:"Cold drinks",  emoji:"🥤", name:"Cold Brew",            desc:"Steeped 16 hours for a mellow, low-acid kick.", price:380, tag:"Popular" },
+    { id:"icedm",   cat:"Cold drinks",  emoji:"🍵", name:"Iced Matcha",          desc:"Matcha, milk and ice shaken until frothy.", price:400 },
+    { id:"lime",    cat:"Cold drinks",  emoji:"🍋", name:"Fresh Lime Soda",      desc:"Sweet or salted — your call. Very refreshing.", price:280 },
+
+    { id:"toastie", cat:"Snacks",       emoji:"🥪", name:"Cheese Toastie",       desc:"Three cheeses, sourdough, pressed until golden.", price:450, tag:"Popular" },
+    { id:"sandw",   cat:"Snacks",       emoji:"🥙", name:"Masala Grilled Sandwich", desc:"Spiced potato and chutney, grilled crisp.", price:420 },
+    { id:"puff",    cat:"Snacks",       emoji:"🥐", name:"Veg Puff",             desc:"Flaky pastry, spiced veg filling, still warm.", price:220 },
+    { id:"samosa",  cat:"Snacks",       emoji:"🔺", name:"Samosa (2 pieces)",    desc:"Crisp shells, potato and pea filling, mint chutney.", price:250 },
+    { id:"banana",  cat:"Snacks",       emoji:"🍌", name:"Banana Bread",         desc:"Toasted slice, a little butter, very good with coffee.", price:300 },
+
+    { id:"pasta",   cat:"Meals",        emoji:"🍝", name:"Pasta Cup",            desc:"Penne in tomato-basil sauce, in a grab-and-go cup.", price:550 },
+    { id:"rice",    cat:"Meals",        emoji:"🍚", name:"Rice Bowl",            desc:"Rice, chickpea curry, crunchy slaw and a lime wedge.", price:620, tag:"Veg" },
+    { id:"wrap",    cat:"Meals",        emoji:"🌯", name:"Egg & Veg Wrap",       desc:"Spiced egg, peppers and greens in a warm wrap.", price:480 }
+  ];
+
+  const CATEGORIES = ["Coffee & tea","Cold drinks","Snacks","Meals"];
+  let activeCat = CATEGORIES[0];
+
+  /* ---------------- State ---------------- */
+  const STORE_KEY = "campusbrew-order-v1";
+  let cart = {};      // { itemId: qty }
+  let studentName = "";
+  let pickupAt = 0;   // chosen pickup slot (timestamp)
+
+  /* Items the staff have switched off, shared with the student menu */
+  const SOLD_KEY = "campusbrew-soldout-v1";
+  let soldOut = [];
+  try { soldOut = JSON.parse(localStorage.getItem(SOLD_KEY) || "[]"); } catch (e) { soldOut = []; }
+  if (!Array.isArray(soldOut)) soldOut = [];
+  const isSoldOut = (id) => soldOut.includes(id);
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+    if (saved && saved.cart) cart = saved.cart;
+    if (saved && saved.studentName) studentName = saved.studentName;
+  } catch (e) { cart = {}; }
+
+  const $ = (id) => document.getElementById(id);
+  const money = (n) => CURRENCY + Math.round(n).toLocaleString("en-PK");
+  const findItem = (id) => MENU.find(i => i.id === id);
+
+  function save() {
+    localStorage.setItem(STORE_KEY, JSON.stringify({ cart, studentName }));
+  }
+
+  /* ---------------- Menu rendering ---------------- */
+  function renderTabs() {
+    $("tabs").innerHTML = CATEGORIES.map(c => `
+      <button class="tab" role="tab" data-cat="${c}" aria-selected="${c === activeCat}">${c}</button>
+    `).join("");
+    $("tabs").querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => { activeCat = btn.dataset.cat; renderTabs(); renderMenu(); });
+    });
+  }
+
+  function renderMenu() {
+    const items = MENU.filter(i => i.cat === activeCat);
+    $("menuGrid").innerHTML = items.map(i => {
+      const sold = isSoldOut(i.id);
+      const tag = sold
+        ? `<span class="tag tag-sold">Sold out</span>`
+        : (i.tag ? `<span class="tag">${i.tag}</span>` : "");
+      return `
+      <article class="item${sold ? " sold" : ""}">
+        <div class="item-top">
+          <span class="item-emoji" aria-hidden="true">${i.emoji}</span>
+          ${tag}
+        </div>
+        <div>
+          <h3>${i.name}</h3>
+          <p>${i.desc}</p>
+        </div>
+        <div class="item-foot">
+          <span class="price">${money(i.price)}</span>
+          <button class="add" data-add="${i.id}" ${sold ? "disabled" : ""}>${sold ? "Sold out" : "Add"}</button>
+        </div>
+      </article>`;
+    }).join("");
+
+    $("menuGrid").querySelectorAll("[data-add]").forEach(btn => {
+      btn.addEventListener("click", () => addToCart(btn.dataset.add));
+    });
+  }
+
+  /* ---------------- Cart ---------------- */
+  function counts() {
+    return Object.values(cart).reduce((a, b) => a + b, 0);
+  }
+  function total() {
+    return Object.entries(cart).reduce((sum, [id, qty]) => {
+      const item = findItem(id);
+      return item ? sum + item.price * qty : sum;
+    }, 0);
+  }
+
+  function addToCart(id) {
+    if (isSoldOut(id)) { toast("Sorry, that's sold out today"); return; }
+    cart[id] = (cart[id] || 0) + 1;
+    save();
+    renderCart();
+    toast(`Added ${findItem(id).name}`);
+  }
+
+  function changeQty(id, delta) {
+    cart[id] = (cart[id] || 0) + delta;
+    if (cart[id] <= 0) delete cart[id];
+    save();
+    renderCart();
+  }
+
+  function renderCart() {
+    const n = counts();
+    $("cartCount").textContent = n;
+
+    const body = $("drawerBody");
+    if (n === 0) {
+      body.innerHTML = `
+        <div class="empty">
+          <span class="big" aria-hidden="true">🛍️</span>
+          Your order is empty.<br>Add something from the menu to get started.
+        </div>`;
+    } else {
+      body.innerHTML = Object.entries(cart).map(([id, qty]) => {
+        const i = findItem(id);
+        if (!i) return "";
+        return `
+          <div class="line-item">
+            <span class="em" aria-hidden="true">${i.emoji}</span>
+            <div class="meta">
+              <h4>${i.name}</h4>
+              <small>${money(i.price)} each</small>
+              <div class="qty">
+                <button data-minus="${id}" aria-label="Remove one ${i.name}">−</button>
+                <span>${qty}</span>
+                <button data-plus="${id}" aria-label="Add one ${i.name}">+</button>
+              </div>
+            </div>
+            <span class="line-price">${money(i.price * qty)}</span>
+          </div>`;
+      }).join("");
+
+      body.querySelectorAll("[data-plus]").forEach(b =>
+        b.addEventListener("click", () => changeQty(b.dataset.plus, 1)));
+      body.querySelectorAll("[data-minus]").forEach(b =>
+        b.addEventListener("click", () => changeQty(b.dataset.minus, -1)));
+    }
+
+    $("cartTotal").textContent = money(total());
+    $("placeOrder").disabled = n === 0;
+    if ($("nameInput").value !== studentName) $("nameInput").value = studentName;
+  }
+
+  /* ---------------- Drawer + overlays ---------------- */
+  function openCart() {
+    renderSlots();   // refresh how many places are left in each slot
+    $("drawer").classList.add("open");
+    $("drawer").setAttribute("aria-hidden", "false");
+    $("overlay").classList.add("show");
+  }
+  function closeCart() {
+    $("drawer").classList.remove("open");
+    $("drawer").setAttribute("aria-hidden", "true");
+    $("overlay").classList.remove("show");
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+
+  /* ---------------- Pickup slots ----------------
+     Small slots with a fixed capacity keep the 12:00 rush from swamping the counter. */
+  const OPEN_HOUR = 9, CLOSE_HOUR = 17, SLOT_MINUTES = 15, SLOT_CAPACITY = 6, SLOTS_SHOWN = 10;
+
+  function bookedAt(ts) {
+    return loadOrders().filter(o => o.pickupAt === ts && o.status !== "collected").length;
+  }
+
+  function buildSlots() {
+    const list = [];
+    const earliest = Date.now() + 10 * 60000;
+    const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+
+    for (let d = 0; d < 3 && list.length < SLOTS_SHOWN; d++) {
+      for (let h = OPEN_HOUR; h < CLOSE_HOUR && list.length < SLOTS_SHOWN; h++) {
+        for (let m = 0; m < 60 && list.length < SLOTS_SHOWN; m += SLOT_MINUTES) {
+          const t = new Date(midnight.getTime() + d * 86400000);
+          t.setHours(h, m, 0, 0);
+          if (t.getTime() < earliest) continue;
+          list.push({ time: t.getTime(), booked: bookedAt(t.getTime()) });
+        }
+      }
+    }
+    return list;
+  }
+
+  function renderSlots() {
+    const list = $("slotList");
+    if (!list) return;
+    const slots = buildSlots();
+
+    if (!slots.length) {
+      pickupAt = 0;
+      list.innerHTML = `<p class="slot-note">We're closed for today — order again from 9:00 am.</p>`;
+      return;
+    }
+
+    const open = slots.filter(s => s.booked < SLOT_CAPACITY);
+    if (!slots.some(s => s.time === pickupAt)) pickupAt = open.length ? open[0].time : 0;
+
+    list.innerHTML = slots.map(s => {
+      const left = SLOT_CAPACITY - s.booked;
+      const full = left <= 0;
+      const sel = s.time === pickupAt;
+      return `<button class="slot${sel ? " sel" : ""}" data-slot="${s.time}" role="radio" aria-checked="${sel}" ${full ? "disabled" : ""}>
+        <b>${new Date(s.time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</b>
+        <small>${full ? "Full" : left + " left"}</small>
+      </button>`;
+    }).join("");
+
+    list.querySelectorAll("[data-slot]").forEach(btn =>
+      btn.addEventListener("click", () => {
+        pickupAt = parseInt(btn.dataset.slot, 10);
+        renderSlots();
+      }));
+  }
+
+  /* ---------------- Order ---------------- */
+  function placeOrder() {
+    const n = counts();
+    if (n === 0) return;
+
+    const name = $("nameInput").value.trim();
+    studentName = name;
+    save();
+
+    /* The chosen slot must still exist and still have room */
+    const slot = buildSlots().find(s => s.time === pickupAt);
+    if (!slot) { toast("Choose a pickup slot first"); renderSlots(); return; }
+    if (slot.booked >= SLOT_CAPACITY) { toast("That slot just filled up — pick another"); renderSlots(); return; }
+    const pickupMins = Math.max(1, Math.round((pickupAt - Date.now()) / 60000));
+
+    const code = "CB-" + Math.floor(1000 + Math.random() * 9000);
+
+    /* Save the order so the staff dashboard can see it */
+    const order = {
+      code,
+      name: studentName || "Walk-in",
+      items: Object.entries(cart).map(([id, qty]) => {
+        const i = findItem(id);
+        return { name: i.name, emoji: i.emoji, qty, price: i.price };
+      }),
+      total: total(),
+      pickupMins,
+      placedAt: Date.now(),
+      pickupAt,
+      status: "new"
+    };
+    saveOrders([order, ...loadOrders()]);
+    localStorage.setItem(MY_KEY, code);   // so the student can track it
+
+    $("orderCode").textContent = code;
+    $("confirmSub").textContent = name
+      ? `Thanks, ${name.split(" ")[0]} — we've sent it to the kitchen.`
+      : "We've sent your order to the kitchen.";
+    $("pickupTime").textContent = timeOf(pickupAt) + ` (${pickupMins} min)`;
+    $("pickupPlace").textContent = "Café counter · SOCA, second floor";
+
+    $("receipt").innerHTML = Object.entries(cart).map(([id, qty]) => {
+      const i = findItem(id);
+      return `<div class="receipt-row"><span>${qty} × ${i.name}</span><span>${money(i.price * qty)}</span></div>`;
+    }).join("") + `<div class="receipt-row total"><span>Total, pay at pickup</span><span>${money(total())}</span></div>`;
+
+    $("confirm").classList.add("show");
+    closeCart();
+    renderSlots();
+    refreshTrackBtn();
+  }
+
+  function resetOrder() {
+    cart = {};
+    save();
+    renderCart();
+    $("confirm").classList.remove("show");
+    toast("See you at the counter ☕");
+  }
+
+  /* ---------------- Order tracking (student side) ---------------- */
+  const MY_KEY = "campusbrew-my-order-v1";
+  const TRACK_STEPS = [
+    ["new", "Order received"],
+    ["preparing", "Being prepared"],
+    ["ready", "Ready to collect"],
+    ["collected", "Collected"]
+  ];
+
+  function myOrder() {
+    const code = localStorage.getItem(MY_KEY);
+    if (!code) return null;
+    return loadOrders().find(o => o.code === code) || null;
+  }
+
+  function refreshTrackBtn() {
+    const o = myOrder();
+    const btn = $("trackBtn");
+    if (!o || o.status === "collected") { btn.hidden = true; return; }
+    btn.hidden = false;
+    $("trackBtnText").textContent = STATUS_LABEL[o.status];
+  }
+
+  function renderTracker() {
+    const o = myOrder();
+    if (!o) { $("tracker").classList.remove("show"); return; }
+    const idx = TRACK_STEPS.findIndex(s => s[0] === o.status);
+
+    $("trackCode").textContent = o.code;
+    $("trackSub").textContent = `${o.name} · pickup ${timeOf(o.pickupAt)}`;
+    $("trackSteps").innerHTML = TRACK_STEPS.map(([key, label], i) => `
+      <li class="${i < idx ? "done" : i === idx ? "now" : ""}">
+        <span class="bullet">${i <= idx ? "✓" : i + 1}</span>
+        <span>${label}</span>
+      </li>`).join("");
+    $("trackReceipt").innerHTML = o.items.map(it =>
+      `<div class="receipt-row"><span>${it.qty} × ${it.name}</span><span>${money(it.price * it.qty)}</span></div>`
+    ).join("") +
+      `<div class="receipt-row total"><span>Total, pay at pickup</span><span>${money(o.total)}</span></div>`;
+  }
+
+  function openTracker() {
+    if (!myOrder()) { toast("No active order just now"); return; }
+    renderTracker();
+    $("tracker").classList.add("show");
+  }
+
+  /* ---------------- Events ---------------- */
+  $("openCart").addEventListener("click", openCart);
+  $("trackBtn").addEventListener("click", openTracker);
+  $("trackClose").addEventListener("click", () => $("tracker").classList.remove("show"));
+  $("closeCart").addEventListener("click", closeCart);
+  $("overlay").addEventListener("click", closeCart);
+  $("placeOrder").addEventListener("click", placeOrder);
+  $("doneBtn").addEventListener("click", resetOrder);
+  $("nameInput").addEventListener("input", (e) => { studentName = e.target.value; save(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeCart();
+      if (!$("adminView").hidden) closeAdmin();
+    }
+  });
+
+  /* ---------------- Staff dashboard ---------------- */
+  const ORDERS_KEY = "campusbrew-orders-v1";
+  const STAFF_PIN = "4747";
+
+  const STATUS_LABEL = { new: "New", preparing: "Preparing", ready: "Ready", collected: "Collected" };
+  const NEXT_STEP = {
+    new: ["preparing", "Start preparing"],
+    preparing: ["ready", "Mark ready"],
+    ready: ["collected", "Mark collected"]
+  };
+  const ADMIN_FILTERS = [
+    ["all", "All"], ["new", "New"], ["preparing", "Preparing"],
+    ["ready", "Ready"], ["collected", "Collected"]
+  ];
+  let adminFilter = "all";
+  let adminTimer = null;
+
+  function loadOrders() {
+    try { return JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]"); }
+    catch (e) { return []; }
+  }
+  function saveOrders(list) {
+    localStorage.setItem(ORDERS_KEY, JSON.stringify(list));
+  }
+  const timeOf = (ts) => new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+  function openAdmin() {
+    $("adminView").hidden = false;
+    document.body.style.overflow = "hidden";
+    closeCart();
+    if (sessionStorage.getItem("campusbrew-staff") === "1") {
+      unlockAdmin();
+    } else {
+      $("adminGate").hidden = false;
+      $("adminPanel").hidden = true;
+      setTimeout(() => $("pinInput").focus(), 50);
+    }
+  }
+
+  function closeAdmin() {
+    $("adminView").hidden = true;
+    document.body.style.overflow = "";
+    clearInterval(adminTimer);
+    adminTimer = null;
+    if (location.hash === "#admin") history.replaceState(null, "", location.pathname);
+  }
+
+  function unlockAdmin() {
+    sessionStorage.setItem("campusbrew-staff", "1");
+    $("adminGate").hidden = true;
+    $("adminPanel").hidden = false;
+    renderAdmin();
+    clearInterval(adminTimer);
+    adminTimer = setInterval(renderAdmin, 4000);
+  }
+
+  function tryPin() {
+    if ($("pinInput").value.trim() === STAFF_PIN) {
+      $("pinErr").textContent = "";
+      $("pinInput").value = "";
+      unlockAdmin();
+    } else {
+      $("pinErr").textContent = "That PIN isn't right — try again.";
+      $("pinInput").value = "";
+      $("pinInput").focus();
+    }
+  }
+
+  function renderAdmin() {
+    renderStock();
+    const orders = loadOrders();
+    const startOfDay = new Date().setHours(0, 0, 0, 0);
+    const countStatus = (s) => orders.filter(o => o.status === s).length;
+    const takings = orders
+      .filter(o => o.status === "collected" && o.placedAt >= startOfDay)
+      .reduce((sum, o) => sum + o.total, 0);
+
+    $("adminStats").innerHTML = [
+      ["New orders", countStatus("new")],
+      ["Being prepared", countStatus("preparing")],
+      ["Ready to collect", countStatus("ready")],
+      ["Collected today", money(takings)]
+    ].map(([label, value]) =>
+      `<div class="stat"><span>${label}</span><strong>${value}</strong></div>`
+    ).join("");
+
+    $("adminFilters").innerHTML = ADMIN_FILTERS.map(([key, label]) =>
+      `<button class="tab" role="tab" data-filter="${key}" aria-selected="${key === adminFilter}">${label}</button>`
+    ).join("");
+    $("adminFilters").querySelectorAll("[data-filter]").forEach(btn => {
+      btn.addEventListener("click", () => { adminFilter = btn.dataset.filter; renderAdmin(); });
+    });
+
+    const shown = adminFilter === "all" ? orders : orders.filter(o => o.status === adminFilter);
+    const list = $("ordersList");
+
+    if (shown.length === 0) {
+      list.innerHTML = `<div class="admin-empty">No ${adminFilter === "all" ? "" : adminFilter + " "}orders right now. New orders will appear here automatically.</div>`;
+      return;
+    }
+
+    list.innerHTML = shown.map(o => {
+      const next = NEXT_STEP[o.status];
+      return `
+        <article class="order-card st-${o.status}">
+          <div class="order-head">
+            <div>
+              <div class="order-code-lg">${o.code}</div>
+              <div class="order-who">${o.name} · placed ${timeOf(o.placedAt)}</div>
+            </div>
+            <span class="status-pill ${o.status}">${STATUS_LABEL[o.status]}</span>
+          </div>
+          <ul class="order-items">
+            ${o.items.map(it => `<li><span>${it.qty} × ${it.name}</span><b>${money(it.price * it.qty)}</b></li>`).join("")}
+          </ul>
+          <div class="order-foot">
+            <div class="when">Pickup for <b>${timeOf(o.pickupAt)}</b><br>Total <b>${money(o.total)}</b></div>
+            ${next
+              ? `<button class="advance" data-code="${o.code}" data-next="${next[0]}">${next[1]} →</button>`
+              : `<span class="order-who">✓ Handed over</span>`}
+          </div>
+        </article>`;
+    }).join("");
+
+    list.querySelectorAll("[data-code]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const all = loadOrders().map(o =>
+          o.code === btn.dataset.code ? Object.assign({}, o, { status: btn.dataset.next }) : o
+        );
+        saveOrders(all);
+        renderAdmin();
+      });
+    });
+  }
+
+  function renderStock() {
+    const el = $("stockList");
+    if (!el) return;
+    el.innerHTML = MENU.map(i => `
+      <div class="stock-row">
+        <span class="em" aria-hidden="true">${i.emoji}</span>
+        <span class="nm">${i.name}<small>${money(i.price)} · ${i.cat}</small></span>
+        <button class="stock-btn ${isSoldOut(i.id) ? "off" : "on"}" data-stock="${i.id}" aria-pressed="${isSoldOut(i.id)}">
+          ${isSoldOut(i.id) ? "Sold out" : "Available"}
+        </button>
+      </div>`).join("");
+
+    el.querySelectorAll("[data-stock]").forEach(btn =>
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.stock;
+        soldOut = isSoldOut(id) ? soldOut.filter(x => x !== id) : soldOut.concat(id);
+        localStorage.setItem(SOLD_KEY, JSON.stringify(soldOut));
+        if (isSoldOut(id) && cart[id]) { delete cart[id]; save(); renderCart(); }
+        renderMenu();
+        renderStock();
+        toast(isSoldOut(id) ? "Marked as sold out" : "Back on the menu");
+      }));
+  }
+
+  $("staffLink").addEventListener("click", (e) => { e.preventDefault(); openAdmin(); });
+  $("adminExit").addEventListener("click", closeAdmin);
+  $("pinBtn").addEventListener("click", tryPin);
+  $("pinInput").addEventListener("keydown", (e) => { if (e.key === "Enter") tryPin(); });
+  $("clearCollected").addEventListener("click", () => {
+    saveOrders(loadOrders().filter(o => o.status !== "collected"));
+    renderAdmin();
+  });
+
+  /* Keep every view in step when another tab changes something */
+  window.addEventListener("storage", (e) => {
+    if (e.key === ORDERS_KEY) {
+      if (!$("adminView").hidden) renderAdmin();
+      refreshTrackBtn();
+      if ($("tracker").classList.contains("show")) renderTracker();
+      if ($("drawer").classList.contains("open")) renderSlots();
+    }
+    if (e.key === SOLD_KEY) {
+      try { soldOut = JSON.parse(e.newValue || "[]"); } catch (err) { soldOut = []; }
+      renderMenu();
+      if (!$("adminPanel").hidden) renderStock();
+    }
+  });
+
+  /* Cheap poll so a student watching the tracker sees the change without refreshing */
+  setInterval(() => {
+    refreshTrackBtn();
+    if ($("tracker").classList.contains("show")) renderTracker();
+  }, 4000);
+
+  if (location.hash === "#admin") openAdmin();
+
+  $("year").textContent = new Date().getFullYear();
+
+  renderTabs();
+  renderMenu();
+  renderCart();
+  renderSlots();
+  refreshTrackBtn();
+</script>
+</body>
+</html>
