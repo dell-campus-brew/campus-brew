@@ -1,9 +1,3 @@
-// Jenkins pipeline for the Campus Brew website.
-//
-// Stages: Checkout -> Validate -> Build image -> Smoke test -> Publish
-// Needs a Jenkins agent with Docker installed (and the jenkins user in the
-// docker group). See README.md for how to start Jenkins locally in Docker.
-
 pipeline {
     agent any
 
@@ -55,11 +49,14 @@ pipeline {
                 sh '''
                     set -e
                     docker rm -f campus-brew-test >/dev/null 2>&1 || true
-                    docker run -d --name campus-brew-test -p 8081:80 $IMAGE:$BUILD_NUMBER
+                    docker run -d --name campus-brew-test $IMAGE:$BUILD_NUMBER
+
+                    IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' campus-brew-test)
+                    echo "Test container address: $IP"
 
                     echo "Waiting for the container to answer..."
                     for i in $(seq 1 30); do
-                        if curl -fsS http://localhost:8081/ -o /tmp/page.html 2>/dev/null; then
+                        if curl -fsS "http://$IP/" -o /tmp/page.html 2>/dev/null; then
                             echo "Up after ${i}s"
                             break
                         fi
@@ -68,7 +65,7 @@ pipeline {
 
                     test -s /tmp/page.html
                     grep -q "<title>Campus Brew" /tmp/page.html
-                    curl -fsS http://localhost:8081/index.html | grep -q "campus.brew@uol.pk"
+                    curl -fsS "http://$IP/index.html" | grep -q "campus.brew@uol.pk"
                     echo "Smoke test passed"
                 '''
             }
