@@ -21,7 +21,11 @@ pipeline {
         IMAGE    = 'campus-brew'
         API_IMAGE = 'campus-brew-api'
         PROJECT  = 'campus-brew-ci'
-        BASE_URL = 'http://localhost:8080'
+        // Jenkins runs inside its own container, so "localhost" there is Jenkins itself,
+        // not the machine where Compose publishes the port. Reach the host instead, on a
+        // port of the pipeline's own so it never clashes with 8080 on a laptop.
+        WEB_PORT = '8090'
+        BASE_URL = 'http://host.docker.internal:8090'
     }
 
     stages {
@@ -74,8 +78,14 @@ pipeline {
             steps {
                 sh '''
                     set -e
+                    docker compose version >/dev/null 2>&1 || {
+                        echo "Docker Compose plugin is not installed inside the Jenkins container."
+                        echo "Install it once with:"
+                        echo "docker exec -u root jenkins bash -c 'mkdir -p /usr/local/lib/docker/cli-plugins && curl -fsSL https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64 -o /usr/local/lib/docker/cli-plugins/docker-compose && chmod +x /usr/local/lib/docker/cli-plugins/docker-compose'"
+                        exit 1
+                    }
                     docker compose -p $PROJECT down -v >/dev/null 2>&1 || true
-                    docker compose -p $PROJECT up -d --build
+                    WEB_PORT=$WEB_PORT docker compose -p $PROJECT up -d --build
 
                     echo "Waiting for the website..."
                     for i in $(seq 1 60); do
