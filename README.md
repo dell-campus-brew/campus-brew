@@ -3,19 +3,26 @@
 A single-page website for Campus Brew (SOCA Building, second floor), where students
 order ahead and pick up without queueing.
 
-Everything the site needs is in **index.html** — one file with the HTML, CSS and
-JavaScript inline. No build step, no dependencies, no server needed.
+The page itself is **index.html** — one file with the HTML, CSS and JavaScript inline.
+Behind it sit two small pieces: a **Node API** (`api/`) and a **PostgreSQL database**
+(`db/`). The menu, the pickup slots and every order live in the database, so two
+phones and the counter screen all see the same thing.
+
+```
+browser  ->  nginx (index.html)  ->  /api  ->  Node API  ->  PostgreSQL
+```
 
 ## Features
 
 - Browse the menu, filter by category, add items to a cart
 - Choose a pickup slot (15-minute slots, 9:00 am - 5:00 pm, limited places per slot)
-- Place an order and get an order code
+- Place an order and get an order code — the order is saved in PostgreSQL
 - "Track my order" panel that shows the order moving from New -> Preparing -> Ready
 - Staff dashboard (footer link, or add `#admin` to the address; PIN **4747**)
   - Live order queue, advance an order's status
   - Mark menu items sold out / available again
   - Filter orders by status, clear collected orders
+  - The PIN is checked on the server against a hash, not in the page
 
 ## How to publish it on GitHub Pages
 
@@ -65,12 +72,15 @@ https://YOUR-USERNAME.github.io/campus-brew/
 
 ## Notes worth knowing
 
-- Orders, sold-out items and the tracker are stored in the visitor's own browser
-  (localStorage). They are not shared between devices — a real cafe would need a
-  server and database for that. This is the main limitation to explain if you are
-  asked about the architecture.
-- The staff PIN is written in the page source, so it is a demo gate, not real
-  security.
+- Orders and the sold-out list are stored in **PostgreSQL** on the server, so an
+  order placed on a phone appears on the counter screen straight away. Only the
+  unfinished cart is kept in the browser (localStorage), so a refresh does not lose
+  it.
+- The slot limit is enforced inside a database transaction, so two students cannot
+  take the last place in the same slot.
+- The staff PIN is stored as a scrypt hash in the `staff_users` table and checked by
+  the API; the page itself contains no PIN. Sign-in returns a signed token that
+  lasts one shift.
 - Want your own address like `campusbrew.pk` instead of `github.io`? Buy a domain,
   then add it under Settings -> Pages -> Custom domain.
 
@@ -78,27 +88,69 @@ https://YOUR-USERNAME.github.io/campus-brew/
 
 ## Running it with Docker
 
-```bash
-docker build -t campus-brew .
-docker run -d --name campus-brew -p 8080:80 campus-brew
-```
-
-Open http://localhost:8080
-
-Or with Docker Compose:
+The whole system is three containers: the website, the API and the database.
 
 ```bash
-docker compose up --build
+docker compose up -d --build
 ```
 
-What the image is doing:
+Open http://localhost:8080 — the site, its API and a fresh database all start
+together. The database keeps its data in the `pgdata` volume, so rebuilding the
+site never loses an order.
 
 | File | Purpose |
 |------|---------|
-| `Dockerfile` | Builds an `nginx:alpine` image containing only `index.html` and our config |
-| `nginx.conf` | Serves the page with gzip, sensible cache headers and security headers |
-| `docker-compose.yml` | One-command local run on port 8080 |
+| `Dockerfile` | Builds an `nginx:alpine` image containing `index.html` and our config |
+| `nginx.conf` | Serves the page and forwards `/api` to the API container |
+| `api/Dockerfile` | Builds the small Node service that talks to PostgreSQL |
+| `docker-compose.yml` | Starts the database, the API and the website together |
+| `db/schema.sql` | The five tables, their keys and indexes |
+| `db/seed.sql` | The menu and the 15-minute pickup slots |
 | `.dockerignore` | Keeps `.git`, the zip and docs out of the image so it stays tiny |
+
+Useful commands for a demo:
+
+```bash
+docker compose ps                          # all three containers
+docker compose logs api                    # the API log
+docker exec -it campus-brew-db psql -U campusbrew -d campusbrew -c "SELECT * FROM orders;"
+docker exec -it campus-brew-db psql -U campusbrew -d campusbrew -c "SELECT * FROM order_items;"
+```
+
+The last two commands are the proof that the orders are in a real database: they
+print the rows straight out of PostgreSQL.
+
+---
+
+## Database design
+
+Five tables, all created by `db/schema.sql`:
+
+| Table | Holds |
+|-------|-------|
+| `menu_items` | The menu: name, category, price, description, sold-out flag |
+| `pickup_slots` | One row per pickup time of day (9:00 - 16:45, every 15 minutes) and its capacity |
+| `orders` | One placed order: code, customer, pickup time, status, total, when it was placed |
+| `order_items` | One line of an order: which item, how many, and the price at the time |
+| `staff_users` | The café staff account, with the PIN stored as a scrypt hash |
+
+An order is written in one transaction: the order row, its lines, and the place it
+takes in the slot. If any part fails, nothing is saved.
+
+### API endpoints
+
+| Method and path | What it does | Who |
+|---|---|---|
+| `GET /api/health` | Server and database status | anyone |
+| `GET /api/menu` | The menu with the sold-out flags | anyone |
+| `GET /api/slots` | The next ten pickup slots with places left | anyone |
+| `POST /api/orders` | Place an order (checked, priced and saved on the server) | anyone |
+| `GET /api/orders/CB-1234` | Track one order by its code | anyone |
+| `POST /api/staff/login` | Exchange the staff PIN for a token | staff |
+| `GET /api/orders` | The order queue for the dashboard | staff |
+| `PATCH /api/orders/CB-1234/status` | Move an order to the next stage | staff |
+| `PATCH /api/menu/:id/stock` | Mark an item sold out or available | staff |
+| `DELETE /api/orders/collected` | Clear the completed orders | staff |
 
 Useful commands for a demo:
 

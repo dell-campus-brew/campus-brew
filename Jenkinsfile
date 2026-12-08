@@ -1,3 +1,12 @@
+// Jenkins pipeline for the Campus Brew website and its database.
+//
+// Stages: Checkout -> Validate -> Build images -> Start the stack ->
+//         Test the database and API -> Publish
+//
+// The site, the API and PostgreSQL are started together with Docker Compose,
+// so the pipeline proves that an order can really be saved and read back
+// before anything is published. Needs Docker on the Jenkins agent.
+
 pipeline {
     agent any
 
@@ -5,11 +14,14 @@ pipeline {
         timestamps()
         disableConcurrentBuilds()
         buildDiscarder(logRotator(numToKeepStr: '10'))
-        timeout(time: 15, unit: 'MINUTES')
+        timeout(time: 20, unit: 'MINUTES')
     }
 
     environment {
-        IMAGE = 'campus-brew'
+        IMAGE    = 'campus-brew'
+        API_IMAGE = 'campus-brew-api'
+        PROJECT  = 'campus-brew-ci'
+        BASE_URL = 'http://localhost:8080'
     }
 
     stages {
@@ -21,77 +33,118 @@ pipeline {
             }
         }
 
-        stage('Validate site') {
+        stage('Validate project') {
             steps {
                 sh '''
                     set -e
                     echo "--- files ---"
                     ls -l
-                    echo "--- required content ---"
+                    echo "--- website ---"
                     test -s index.html
                     grep -q "<title>Campus Brew" index.html
                     grep -q "SOCA Building, second floor" index.html
                     grep -q "campus.brew@uol.pk" index.html
-                    grep -q "STAFF_PIN" index.html
-                    echo "HTML checks passed"
+                    grep -q "/api" index.html
+                    echo "--- database ---"
+                    test -s db/schema.sql
+                    test -s db/seed.sql
+                    grep -q "CREATE TABLE IF NOT EXISTS orders" db/schema.sql
+                    grep -q "CREATE TABLE IF NOT EXISTS order_items" db/schema.sql
+                    grep -q "CREATE TABLE IF NOT EXISTS menu_items" db/schema.sql
+                    grep -q "CREATE TABLE IF NOT EXISTS staff_users" db/schema.sql
+                    echo "--- api ---"
+                    test -s api/server.js
+                    grep -q "staff/login" api/server.js
+                    echo "All content checks passed"
                 '''
             }
         }
 
-        stage('Build Docker image') {
-            steps {
-                sh 'docker build --pull -t $IMAGE:$BUILD_NUMBER -t $IMAGE:latest .'
-            }
-        }
-
-        stage('Smoke test container') {
+        stage('Build images') {
             steps {
                 sh '''
                     set -e
-                    docker rm -f campus-brew-test >/dev/null 2>&1 || true
-                    docker run -d --name campus-brew-test $IMAGE:$BUILD_NUMBER
+                    docker build --pull -t $IMAGE:$BUILD_NUMBER .
+                    docker build --pull -f api/Dockerfile -t $API_IMAGE:$BUILD_NUMBER .
+                '''
+            }
+        }
 
-                    IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' campus-brew-test)
-                    echo "Test container address: $IP"
+        stage('Start the stack') {
+            steps {
+                sh '''
+                    set -e
+                    docker compose -p $PROJECT down -v >/dev/null 2>&1 || true
+                    docker compose -p $PROJECT up -d --build
 
-                    echo "Waiting for the container to answer..."
-                    for i in $(seq 1 30); do
-                        if curl -fsS "http://$IP/" -o /tmp/page.html 2>/dev/null; then
-                            echo "Up after ${i}s"
-                            break
+                    echo "Waiting for the website..."
+                    for i in $(seq 1 60); do
+                        if curl -fsS "$BASE_URL/api/health" >/tmp/health.json 2>/dev/null; then
+                            echo "API up after ${i}s"; cat /tmp/health.json; break
                         fi
                         sleep 1
                     done
+                    curl -fsS "$BASE_URL/api/health" | grep -q '"ok":true'
+                '''
+            }
+        }
 
-                    test -s /tmp/page.html
-                    grep -q "<title>Campus Brew" /tmp/page.html
-                    curl -fsS "http://$IP/index.html" | grep -q "campus.brew@uol.pk"
-                    echo "Smoke test passed"
+        stage('Test database and API') {
+            steps {
+                sh '''
+                    set -e
+                    echo "--- the site is served ---"
+                    curl -fsS "$BASE_URL/" | grep -q "<title>Campus Brew"
+                    echo "--- menu comes from the database ---"
+                    curl -fsS "$BASE_URL/api/menu" | grep -q "Filter Coffee"
+                    echo "--- pickup slots come from the database ---"
+                    SLOT=$(curl -fsS "$BASE_URL/api/slots" | sed -n 's/.*"pickupAt":\\([0-9]*\\).*/\\1/p')
+                    test -n "$SLOT"
+                    echo "First slot: $SLOT"
+                    echo "--- an order can be saved ---"
+                    BODY="{\\"name\\":\\"Jenkins Test\\",\\"pickupAt\\":$SLOT,\\"items\\":[{\\"id\\":\\"filter\\",\\"qty\\":2}]}"
+                    ORDER=$(curl -fsS -X POST "$BASE_URL/api/orders" -H 'content-type: application/json' -d "$BODY")
+                    echo "$ORDER"
+                    CODE=$(echo "$ORDER" | sed -n 's/.*"code":"\\(CB-[0-9]*\\)".*/\\1/p')
+                    test -n "$CODE"
+                    echo "--- and read back by its code ---"
+                    curl -fsS "$BASE_URL/api/orders/$CODE" | grep -q '"total":500'
+                    echo "--- the dashboard needs the staff PIN ---"
+                    test "$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/api/orders")" = "401"
+                    TOKEN=$(curl -fsS -X POST "$BASE_URL/api/staff/login" -H 'content-type: application/json' \\
+                            -d '{"pin":"4747"}' | sed -n 's/.*"token":"\\([^"]*\\)".*/\\1/p')
+                    test -n "$TOKEN"
+                    curl -fsS -H "authorization: Bearer $TOKEN" "$BASE_URL/api/orders" | grep -q "$CODE"
+                    echo "Database and API checks passed"
                 '''
             }
             post {
                 always {
-                    sh 'docker rm -f campus-brew-test >/dev/null 2>&1 || true'
+                    sh 'docker compose -p $PROJECT logs --tail 60 api || true'
                 }
             }
         }
 
         stage('Publish') {
             steps {
-                sh 'docker tag $IMAGE:$BUILD_NUMBER $IMAGE:latest'
-                archiveArtifacts artifacts: 'index.html, nginx.conf, Dockerfile', fingerprint: true
+                sh '''
+                    docker tag $IMAGE:$BUILD_NUMBER $IMAGE:latest
+                    docker tag $API_IMAGE:$BUILD_NUMBER $API_IMAGE:latest
+                '''
+                archiveArtifacts artifacts: 'index.html, nginx.conf, Dockerfile, api/**, db/**, docker-compose.yml', fingerprint: true
             }
         }
     }
 
     post {
         success {
-            echo "Campus Brew #${BUILD_NUMBER} built and tested. Image: campus-brew:${BUILD_NUMBER}"
+            echo "Campus Brew #${BUILD_NUMBER} built, tested with its database, and published."
         }
         failure {
             echo "Build #${BUILD_NUMBER} failed - check the stage log above."
         }
         always {
+            sh 'docker compose -p $PROJECT down -v >/dev/null 2>&1 || true'
             sh 'docker image prune -f --filter "dangling=true" >/dev/null 2>&1 || true'
         }
     }

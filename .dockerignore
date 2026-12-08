@@ -1,7 +1,12 @@
 .git
 .gitignore
+.env
+.env.example
 README.md
 docker-compose.yml
 Jenkinsfile
 *.zip
 .DS_Store
+node_modules
+api/node_modules
+api/test
